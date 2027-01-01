@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser games</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@300;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d2482;--deep:#141a63;--ink:#fff6e3;--sun:#ffc531;--hot:#ff5d73}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.7 "Readex Pro",Tahoma,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+header,main,footer{max-width:1100px;margin:auto;padding:16px 20px}
+header{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.3}
+.logo{font-size:2rem;color:var(--sun);margin-inline-end:auto}
+h1{font-size:clamp(2.4rem,8vw,5rem);max-width:12em;margin:32px 0 8px}
+h2{font-size:1.8rem;margin:48px 0 16px}
+input{width:100%;max-width:360px;padding:10px 16px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:inherit}
+input::placeholder{color:#c9c8ee}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{display:block;background:var(--deep);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #0c1045}
+a.card:hover{transform:translateY(-4px)}
+.cover{aspect-ratio:16/9;width:100%;object-fit:cover;display:grid;place-items:center;background:var(--hot);font:2.5rem Lalezar,sans-serif}
+.card small{display:block;padding:0 14px 12px;color:var(--sun)}
+.tabs button{margin:0 8px 0 0}.tabs [aria-pressed=false]{background:var(--deep);color:var(--ink)}
+.card b{display:block;padding:10px 14px 0;font-weight:500}
+.empty{border:2px dashed var(--sun);border-radius:18px;padding:40px 20px;text-align:center}
+iframe{width:100%;height:min(75vh,620px);border:0;border-radius:18px;background:#000}
+button,.btn{display:inline-block;background:var(--sun);color:var(--deep);border:0;border-radius:99px;padding:10px 24px;font:500 1rem "Readex Pro",sans-serif;cursor:pointer;margin:12px 0}
+footer{margin-top:60px;display:flex;gap:18px;flex-wrap:wrap;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#"></a>
+  <a href="#">Home</a><a href="#games">Games</a><a href="#help">Help</a>
+  <a id="discord" target="_blank" rel="noopener">Discord</a>
+</header>
+<main></main>
+<footer><span id="copy"></span><a href="#help">Help</a><a href="#parents">Parents</a><a href="#privacy">Privacy</a></footer>
+<script src="games.js"></script>
+<script>
+const $ = s => document.querySelector(s), main = $("main");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const PAGES = {
+  help: ["Help", "Web games start right away in your browser. Download games need to be saved and installed on your device. Press / to search. If a game ignores your keyboard, click inside it first."],
+  parents: ["Parents", "Some games run in the browser and others are downloaded to the device. This site has no accounts or chat."],
+  privacy: ["Privacy", "This site does not ask for or store personal data. Fonts load from Google Fonts."]
+};
+const card = g => {
+  const art = g.cover ? `<img class="cover" src="${esc(g.cover)}" alt="">` : `<div class="cover">${esc(g.title)}</div>`;
+  const tag = g.soon ? "div" : "a";
+  return `<${tag} class="card" ${g.soon ? "" : `href="#game/${esc(g.id)}"`}>${art}<b>${esc(g.title)}</b><small>${g.download ? "Download" + (g.platform ? " for " + esc(g.platform) : "") : "Play in browser"}</small></${tag}>`;
+};
+const grid = (list, none) => list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<p class="empty">${none}</p>`;
+
+function render() {
+  const h = location.hash.slice(1), ready = GAMES.filter(g => !g.soon), soon = GAMES.filter(g => g.soon);
+  const game = h.startsWith("game/") && ready.find(g => g.id === h.slice(5));
+  scrollTo(0, 0);
+  if (game) {
+    main.innerHTML = `<h2>${esc(game.title)}</h2>
+      ${game.download
+        ? `${game.cover ? `<img class="cover" style="max-width:640px" src="${esc(game.cover)}" alt="">` : ""}<p><a class="btn" href="${esc(game.download)}" download>Download</a></p><p>${esc([game.platform, game.size].filter(Boolean).join(", "))}</p>`
+        : `<iframe src="${esc(game.url)}" title="${esc(game.title)}" allow="fullscreen; gamepad; autoplay"></iframe><button>Full screen</button>`}<p>${esc(game.desc)}</p><p>${esc(game.controls)}</p>`;
+    if (!game.download) $("main button").onclick = () => $("iframe").requestFullscreen?.();
+  } else if (PAGES[h]) {
+    main.innerHTML = `<h2>${PAGES[h][0]}</h2><p>${PAGES[h][1]}</p>`;
+  } else {
+    main.innerHTML = `${h === "games" ? "" : "<h1>Play in your browser or download</h1><p>Free games, all in one place.</p>"}
+      <h2>Games</h2><div class="tabs"><button data-t="all" aria-pressed="true">All</button><button data-t="web" aria-pressed="false">Web</button><button data-t="download" aria-pressed="false">Download</button></div><input type="search" placeholder="Search games  ( / )" aria-label="Search">
+      <div id="list" style="margin-top:20px"></div>
+      ${soon.length ? "<h2>Coming soon</h2>" + grid(soon) : ""}`;
+    let type = "all";
+    const show = q => $("#list").innerHTML = grid(
+      ready.filter(g => type === "all" || (type === "download") === !!g.download).filter(g => g.title.toLowerCase().includes(q.trim().toLowerCase())),
+      q ? "No game matches that name. Try another word." : type !== "all" ? "No games of this type yet." : "No games yet. The first one is coming soon.");
+    $("input").oninput = e => show(e.target.value);
+    show("");
+    main.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+      type = b.dataset.t;
+      main.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      show($("input").value);
+    });
+  }
+}
+$(".logo").textContent = SITE.name;
+document.title = SITE.name + " | Browser games";
+$("#copy").textContent = "© " + new Date().getFullYear() + " " + SITE.name;
+SITE.discord ? $("#discord").href = SITE.discord : $("#discord").remove();
+addEventListener("hashchange", render);
+addEventListener("keydown", e => { if (e.key === "/" && $("input") && document.activeElement !== $("input")) { e.preventDefault(); $("input").focus(); } });
+render();
+</script>
+</body>
+</html>
